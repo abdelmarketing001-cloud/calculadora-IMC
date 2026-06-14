@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora de IMC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Apple HIG — dark mode semantic colors */
+      --bg: #000000;                              /* systemBackground */
+      --surface: #1c1c1e;                         /* secondarySystemGroupedBackground */
+      --surface-2: #2c2c2e;                       /* tertiarySystemBackground */
+      --fill-2: rgba(120,120,128,0.32);           /* secondarySystemFill */
+      --fill-3: rgba(118,118,128,0.24);           /* tertiarySystemFill */
+      --separator: rgba(84,84,88,0.65);           /* separator */
+      --label: #ffffff;                           /* label */
+      --label-2: rgba(235,235,245,0.60);          /* secondaryLabel */
+      --label-3: rgba(235,235,245,0.30);          /* tertiaryLabel */
+      --blue: #0071e3;                            /* accent (Apple blue) */
+      --gray-3: #48484a;                          /* systemGray3 (dark) */
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+      font-family: -apple-system, 'SF Pro Display', 'Inter', system-ui, sans-serif;
+      color: var(--label);
+      padding: 40px 20px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 680px;
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 32px 28px;
+    }
+
+    /* ── Header ── */
+    .header { margin-bottom: 32px; }
+
+    .header h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -.02em;
+    }
+
+    .header p {
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--label-2);
+      margin-top: 5px;
+    }
+
+    /* ── Unit toggle (segmented control) ── */
+    .toggle-row {
+      display: flex;
+      background: var(--fill-3);
+      border-radius: 10px;
+      padding: 2px;
+      gap: 2px;
+      margin-bottom: 28px;
+    }
+
+    .toggle-btn {
+      flex: 1;
+      padding: 9px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--label-2);
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background .3s ease, color .3s ease;
+    }
+
+    .toggle-btn.active {
+      background: var(--gray-3);
+      color: var(--label);
+      box-shadow: 0 1px 3px rgba(0,0,0,.3);
+    }
+
+    /* ── Inputs ── */
+    .inputs-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.8125rem;
+      font-weight: 400;
+      color: var(--label-2);
+      margin-bottom: 9px;
+    }
+
+    .input-wrap { position: relative; }
+
+    input[type="number"] {
+      width: 100%;
+      background: var(--fill-2);
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 14px 42px 14px 15px;
+      font-family: inherit;
+      font-size: 1.0625rem;
+      font-weight: 400;
+      color: var(--label);
+      outline: none;
+      transition: border-color .3s ease;
+      -moz-appearance: textfield;
+    }
+
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+    input[type="number"]::placeholder { color: var(--label-3); }
+
+    input[type="number"]:focus { border-color: var(--blue); }
+
+    .unit {
+      position: absolute;
+      right: 15px; top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.9375rem;
+      color: var(--label-2);
+      pointer-events: none;
+    }
+
+    /* ── Calc button ── */
+    .btn-calc {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 12px;
+      background: var(--blue);
+      color: #fff;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .3s ease;
+    }
+
+    .btn-calc:hover { opacity: .85; }
+
+    /* ── Result ── */
+    .result {
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition: max-height .5s ease, opacity .4s ease, margin-top .4s ease;
+    }
+
+    .result.visible {
+      max-height: 1600px;
+      opacity: 1;
+      margin-top: 24px;
+    }
+
+    /* IMC hero */
+    .result-hero {
+      text-align: center;
+      padding: 4px 0 18px;
+    }
+
+    .imc-value {
+      font-size: 60px;
+      font-weight: 300;
+      line-height: 1;
+      letter-spacing: -.03em;
+      color: var(--label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .imc-label {
+      font-size: 1.125rem;
+      font-weight: 600;
+      letter-spacing: -.01em;
+      margin-top: 10px;
+    }
+
+    .imc-desc {
+      font-size: 0.875rem;
+      font-weight: 400;
+      color: var(--label-2);
+      margin-top: 6px;
+      line-height: 1.45;
+      max-width: 320px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    /* Gauge / slider */
+    .gauge-wrap { margin-bottom: 24px; }
+
+    .gauge-bar {
+      height: 3px;
+      border-radius: 99px;
+      background: var(--fill-3);
+      position: relative;
+    }
+
+    .gauge-fill {
+      position: absolute;
+      left: 0; top: 0; height: 100%;
+      border-radius: 99px;
+      background: var(--blue);
+      width: 0;
+      transition: width .6s ease;
+    }
+
+    .gauge-needle {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 14px; height: 14px;
+      background: var(--blue);
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      transition: left .6s ease;
+    }
+
+    .gauge-labels {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 13px;
+    }
+
+    .gauge-labels span {
+      font-size: 0.75rem;
+      color: var(--label-2);
+    }
+
+    /* Section labels */
+    .section-label {
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--label-2);
+      margin-bottom: 4px;
+    }
+
+    /* Categories */
+    .categories {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+
+    .cat-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 11px 13px;
+      background: var(--fill-3);
+      border-radius: 10px;
+      transition: opacity .3s ease, background .3s ease;
+      opacity: .45;
+    }
+
+    .cat-row.highlight { opacity: 1; background: var(--fill-2); }
+
+    .cat-name { font-size: 0.875rem; font-weight: 400; color: var(--label); }
+    .cat-row.highlight .cat-name { font-weight: 600; }
+    .cat-range { font-size: 0.8125rem; font-weight: 400; color: var(--label-2); font-variant-numeric: tabular-nums; }
+
+    /* Reset */
+    .btn-reset {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 12px;
+      background: var(--blue);
+      color: #fff;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .3s ease;
+    }
+
+    .btn-reset:hover { opacity: .85; }
+
+    /* ── History ── */
+    .history[hidden] { display: none; }
+
+    .history { margin-top: 32px; }
+
+    .history-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .btn-clear {
+      border: none;
+      background: transparent;
+      color: var(--blue);
+      font-family: inherit;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 0;
+      transition: opacity .3s ease;
+    }
+
+    .btn-clear:hover { opacity: .7; }
+
+    .hist-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--separator);
+    }
+
+    .hist-item:last-child { border-bottom: none; }
+
+    .hist-left {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .hist-imc {
+      font-size: 1.0625rem;
+      font-weight: 600;
+      color: var(--label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hist-cat {
+      font-size: 0.875rem;
+      color: var(--label-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hist-date {
+      font-size: 0.8125rem;
+      color: var(--label-3);
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding-left: 12px;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    @media (max-width: 420px) {
+      .card { padding: 24px 20px; }
+      .imc-value { font-size: 52px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+
+  <div class="header">
+    <h1>Calculadora de IMC</h1>
+    <p>Índice de Massa Corporal</p>
+  </div>
+
+  <div class="toggle-row">
+    <button class="toggle-btn active" id="btn-metric" onclick="setUnit('metric')">Métrico</button>
+    <button class="toggle-btn" id="btn-imperial" onclick="setUnit('imperial')">Imperial</button>
+  </div>
+
+  <div class="inputs-row">
+    <div class="form-group">
+      <label for="weight">Peso</label>
+      <div class="input-wrap">
+        <input type="number" id="weight" placeholder="70" min="1" max="500" step="0.1" />
+        <span class="unit" id="weight-unit">kg</span>
+      </div>
+    </div>
+    <div class="form-group">
+      <label for="height">Altura</label>
+      <div class="input-wrap">
+        <input type="number" id="height" placeholder="170" min="1" max="300" step="0.1" />
+        <span class="unit" id="height-unit">cm</span>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-calc" onclick="calculate()">Calcular</button>
+
+  <div class="result" id="result">
+
+    <div class="result-hero">
+      <div class="imc-value" id="imc-value">--</div>
+      <div class="imc-label" id="imc-label"></div>
+      <div class="imc-desc"  id="imc-desc"></div>
+    </div>
+
+    <div class="gauge-wrap">
+      <div class="gauge-bar">
+        <div class="gauge-fill"   id="gauge-fill"></div>
+        <div class="gauge-needle" id="needle" style="left:0%"></div>
+      </div>
+      <div class="gauge-labels">
+        <span>Abaixo</span><span>Normal</span><span>Sobrepeso</span><span>Obesidade</span>
+      </div>
+    </div>
+
+    <div class="section-label">Faixas de referência</div>
+    <div class="categories">
+      <div class="cat-row" data-cat="0"><span class="cat-name">Abaixo do peso</span><span class="cat-range">&lt; 18,5</span></div>
+      <div class="cat-row" data-cat="1"><span class="cat-name">Peso normal</span><span class="cat-range">18,5 – 24,9</span></div>
+      <div class="cat-row" data-cat="2"><span class="cat-name">Sobrepeso</span><span class="cat-range">25,0 – 29,9</span></div>
+      <div class="cat-row" data-cat="3"><span class="cat-name">Obesidade grau I</span><span class="cat-range">30,0 – 34,9</span></div>
+      <div class="cat-row" data-cat="4"><span class="cat-name">Obesidade grau II</span><span class="cat-range">35,0 – 39,9</span></div>
+      <div class="cat-row" data-cat="5"><span class="cat-name">Obesidade grau III</span><span class="cat-range">≥ 40,0</span></div>
+    </div>
+
+    <button class="btn-reset" onclick="resetCalc()">Calcular novamente</button>
+  </div>
+
+  <div class="history" id="history" hidden>
+    <div class="history-head">
+      <div class="section-label">Histórico</div>
+      <button class="btn-clear" onclick="clearHistory()">Limpar</button>
+    </div>
+    <div class="history-list" id="history-list"></div>
+  </div>
+
+</div>
+
+<script>
+  let unit = 'metric';
+
+  const HISTORY_KEY = 'imc-historico';
+  const MAX_HISTORY = 5;
+
+  function setUnit(u) {
+    unit = u;
+    document.getElementById('btn-metric').classList.toggle('active', u === 'metric');
+    document.getElementById('btn-imperial').classList.toggle('active', u === 'imperial');
+    document.getElementById('weight-unit').textContent = u === 'metric' ? 'kg' : 'lb';
+    document.getElementById('height-unit').textContent = u === 'metric' ? 'cm' : 'in';
+    document.getElementById('weight').placeholder = u === 'metric' ? '70'  : '154';
+    document.getElementById('height').placeholder = u === 'metric' ? '170' : '67';
+    hideResult();
+  }
+
+  function hideResult() {
+    document.getElementById('result').classList.remove('visible');
+  }
+
+  function getCategory(imc) {
+    if (imc < 18.5) return { idx:0, label:'Abaixo do peso', desc:'Considere acompanhamento nutricional para ganhar peso de forma saudável.' };
+    if (imc < 25)   return { idx:1, label:'Peso normal',    desc:'Seu peso está dentro da faixa considerada saudável.' };
+    if (imc < 30)   return { idx:2, label:'Sobrepeso',      desc:'Pequenos ajustes nos hábitos podem trazer grandes resultados.' };
+    if (imc < 35)   return { idx:3, label:'Obesidade grau I', desc:'Recomenda-se acompanhamento médico e nutricional.' };
+    if (imc < 40)   return { idx:4, label:'Obesidade grau II', desc:'Procure orientação médica especializada.' };
+    return                  { idx:5, label:'Obesidade grau III', desc:'Tratamento médico é fortemente recomendado.' };
+  }
+
+  function imcToPercent(imc) {
+    return Math.min(100, Math.max(0, ((imc - 15) / 30) * 100));
+  }
+
+  function calculate() {
+    const w = parseFloat(document.getElementById('weight').value);
+    const h = parseFloat(document.getElementById('height').value);
+    if (!w || !h || w <= 0 || h <= 0) { shake(); return; }
+
+    let weightKg = w, heightM;
+    if (unit === 'metric') { heightM = h / 100; }
+    else { weightKg = w * 0.453592; heightM = h * 0.0254; }
+
+    const imc = weightKg / (heightM * heightM);
+    const cat = getCategory(imc);
+    const pct = imcToPercent(imc);
+
+    document.getElementById('imc-value').textContent = imc.toFixed(1).replace('.', ',');
+    document.getElementById('imc-label').textContent = cat.label;
+    document.getElementById('imc-desc').textContent  = cat.desc;
+    document.getElementById('needle').style.left  = pct + '%';
+    document.getElementById('gauge-fill').style.width = pct + '%';
+
+    document.querySelectorAll('.cat-row').forEach(row =>
+      row.classList.toggle('highlight', parseInt(row.dataset.cat) === cat.idx)
+    );
+
+    document.getElementById('result').classList.add('visible');
+
+    addHistory({
+      weight: w,
+      height: h,
+      unit,
+      imc: imc.toFixed(1).replace('.', ','),
+      label: cat.label,
+      date: new Date().toLocaleString('pt-BR', {
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      })
+    });
+  }
+
+  function loadHistory() {
+    try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; }
+    catch { return []; }
+  }
+
+  function addHistory(entry) {
+    const list = loadHistory();
+    list.unshift(entry);
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, MAX_HISTORY)));
+    renderHistory();
+  }
+
+  function clearHistory() {
+    localStorage.removeItem(HISTORY_KEY);
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const list = loadHistory();
+    const section = document.getElementById('history');
+    if (!list.length) { section.hidden = true; return; }
+    section.hidden = false;
+    document.getElementById('history-list').innerHTML = list.map(h => `
+      <div class="hist-item">
+        <div class="hist-left">
+          <span class="hist-imc">${h.imc}</span>
+          <span class="hist-cat">${h.label}</span>
+        </div>
+        <span class="hist-date">${h.date}</span>
+      </div>`).join('');
+  }
+
+  function resetCalc() {
+    document.getElementById('weight').value = '';
+    document.getElementById('height').value = '';
+    document.getElementById('result').classList.remove('visible');
+    document.getElementById('needle').style.left = '0%';
+    document.getElementById('gauge-fill').style.width = '0%';
+    document.querySelectorAll('.cat-row').forEach(r => r.classList.remove('highlight'));
+    document.getElementById('weight').focus();
+  }
+
+  function shake() {
+    const c = document.querySelector('.card');
+    c.style.animation = 'none';
+    c.offsetHeight;
+    c.style.animation = 'shake .3s ease';
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Enter') calculate(); });
+
+  renderHistory();
+</script>
+</body>
+</html>
