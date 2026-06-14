@@ -297,6 +297,79 @@
 
     .btn-reset:hover { opacity: .85; }
 
+    /* ── Reverse IMC (peso ideal) ── */
+    .reverse {
+      margin-top: 28px;
+      border-top: 1px solid var(--separator);
+    }
+
+    .btn-reverse {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 2px;
+      border: none;
+      background: transparent;
+      color: var(--label);
+      font-family: inherit;
+      font-size: 0.9375rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .btn-reverse .chevron {
+      color: var(--label-2);
+      font-size: 1.375rem;
+      line-height: 1;
+      transition: transform .3s ease;
+    }
+
+    .btn-reverse.open .chevron { transform: rotate(90deg); }
+
+    .reverse-panel {
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition: max-height .5s ease, opacity .4s ease;
+    }
+
+    .reverse-panel.open {
+      max-height: 360px;
+      opacity: 1;
+      padding-bottom: 6px;
+    }
+
+    .ideal-result {
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition: max-height .4s ease, opacity .35s ease, margin-top .35s ease;
+    }
+
+    .ideal-result.visible {
+      max-height: 200px;
+      opacity: 1;
+      margin-top: 20px;
+    }
+
+    .ideal-range {
+      font-size: 28px;
+      font-weight: 300;
+      letter-spacing: -.02em;
+      line-height: 1.1;
+      color: var(--label);
+      font-variant-numeric: tabular-nums;
+      margin-top: 6px;
+    }
+
+    .ideal-hint {
+      font-size: 0.8125rem;
+      font-weight: 400;
+      color: var(--label-2);
+      margin-top: 6px;
+    }
+
     /* ── History ── */
     .history[hidden] { display: none; }
 
@@ -439,6 +512,29 @@
     <button class="btn-reset" onclick="resetCalc()">Calcular novamente</button>
   </div>
 
+  <div class="reverse">
+    <button class="btn-reverse" id="btn-reverse" onclick="toggleReverse()" aria-expanded="false">
+      <span>Calcular peso ideal</span>
+      <span class="chevron">›</span>
+    </button>
+
+    <div class="reverse-panel" id="reverse-panel">
+      <div class="form-group">
+        <label for="ideal-height">Altura</label>
+        <div class="input-wrap">
+          <input type="number" id="ideal-height" placeholder="170" min="1" max="300" step="0.1" oninput="calcIdeal()" />
+          <span class="unit" id="ideal-height-unit">cm</span>
+        </div>
+      </div>
+
+      <div class="ideal-result" id="ideal-result">
+        <div class="section-label">Peso ideal estimado</div>
+        <div class="ideal-range" id="ideal-range">--</div>
+        <div class="ideal-hint">Faixa para IMC saudável (18,5 – 24,9)</div>
+      </div>
+    </div>
+  </div>
+
   <div class="history" id="history" hidden>
     <div class="history-head">
       <div class="section-label">Histórico</div>
@@ -463,6 +559,9 @@
     document.getElementById('height-unit').textContent = u === 'metric' ? 'cm' : 'in';
     document.getElementById('weight').placeholder = u === 'metric' ? '70'  : '154';
     document.getElementById('height').placeholder = u === 'metric' ? '170' : '67';
+    document.getElementById('ideal-height-unit').textContent = u === 'metric' ? 'cm' : 'in';
+    document.getElementById('ideal-height').placeholder = u === 'metric' ? '170' : '67';
+    calcIdeal();
     hideResult();
   }
 
@@ -563,6 +662,35 @@
     document.getElementById('weight').focus();
   }
 
+  function toggleReverse() {
+    const btn   = document.getElementById('btn-reverse');
+    const panel = document.getElementById('reverse-panel');
+    const open  = btn.classList.toggle('open');
+    panel.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+      calcIdeal();
+      document.getElementById('ideal-height').focus();
+    }
+  }
+
+  function calcIdeal() {
+    const h      = parseFloat(document.getElementById('ideal-height').value);
+    const result = document.getElementById('ideal-result');
+    if (!h || h <= 0) { result.classList.remove('visible'); return; }
+
+    const heightM = unit === 'metric' ? h / 100 : h * 0.0254;
+    let minW = 18.5 * heightM * heightM;
+    let maxW = 24.9 * heightM * heightM;
+
+    const u = unit === 'metric' ? 'kg' : 'lb';
+    if (unit === 'imperial') { minW /= 0.453592; maxW /= 0.453592; }
+
+    const fmt = n => n.toFixed(1).replace('.', ',');
+    document.getElementById('ideal-range').textContent = `${fmt(minW)} – ${fmt(maxW)} ${u}`;
+    result.classList.add('visible');
+  }
+
   function shake() {
     const c = document.querySelector('.card');
     c.style.animation = 'none';
@@ -570,7 +698,11 @@
     c.style.animation = 'shake .3s ease';
   }
 
-  document.addEventListener('keydown', e => { if (e.key === 'Enter') calculate(); });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    if (document.activeElement && document.activeElement.id === 'ideal-height') { calcIdeal(); return; }
+    calculate();
+  });
 
   renderHistory();
 </script>
